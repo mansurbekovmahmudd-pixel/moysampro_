@@ -1,0 +1,39 @@
+<!doctype html><html lang="uz"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Admin | MOYSAMPRO_</title><link rel="stylesheet" href="/style.css">
+<main class="panel"><h2>Admin panel</h2>
+<form id="login" class="box" hidden><input id="lg" placeholder="Login" autocomplete="username" required><input type="password" id="pw" autocomplete="current-password" placeholder="Parol" required><button class="btn">Kirish</button></form>
+<div id="app" class="panel" hidden>
+<form id="tel" class="box"><label>Telefon raqam<input id="phone" required></label><button class="btn">Raqamni saqlash</button></form>
+<form id="form" class="box"><h3 id="title">Yangi apparat</h3><input id="name" placeholder="Nomi" required><input id="price" type="number" min="0" step="1" placeholder="Narxi (so‘m)" required><textarea id="specs" rows="6" placeholder="Xususiyatlari (har birini yangi qatordan)"></textarea>
+<label>Rasmlar (20 tagacha, birinchisi asosiy)<input type="file" id="files" accept="image/*" multiple></label><div class="row" id="pics"></div>
+<label><input type="checkbox" id="pub" checked> Saytda ko‘rsatish</label><button class="btn" id="ok">Saqlash</button><button type="button" class="btn ghost" id="cancel">Tozalash</button></form>
+<div id="list" class="panel"></div><button class="btn ghost" id="out">Chiqish</button></div><p id="msg" role="status"></p></main>
+<script>
+const $=s=>document.querySelector(s),el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
+let photos=[],editing=null;
+async function api(url,method='GET',data){
+  const r=await fetch('/api/'+url,{method,headers:{'X-Requested-With':'sam','Content-Type':'application/json'},body:data&&JSON.stringify(data)}),j=await r.json();
+  if(!r.ok){if(r.status===401&&url!=='login')show(false);throw Error(j.error)}return j}
+const show=on=>{$('#app').hidden=!on;$('#login').hidden=on};
+const run=async(f,ok)=>{try{$('#msg').textContent='Kuting…';await f();$('#msg').textContent=ok||''}catch(e){$('#msg').textContent=e.message}alertPos()};
+const alertPos=()=>$('#msg').scrollIntoView({block:'nearest'});
+const btn=(t,f)=>el('button',{type:'button',className:'btn ghost',textContent:t,onclick:f});
+function pics(){$('#pics').replaceChildren(...photos.map((p,i)=>el('div',{className:'pic'},el('img',{src:p.startsWith('data:')?p:'/uploads/'+p}),
+  el('button',{type:'button',textContent:'★',title:'Asosiy qilish',onclick:()=>{photos.unshift(...photos.splice(i,1));pics()}}),
+  el('button',{type:'button',textContent:'✕',title:'O‘chirish',onclick:()=>{photos.splice(i,1);pics()}}))))}
+function fill(p){editing=p?.id||null;photos=p?[...p.photos]:[];$('#form').reset();$('#title').textContent=p?'Tahrirlash':'Yangi apparat';
+  if(p){$('#name').value=p.name;$('#price').value=p.price;$('#specs').value=p.specs;$('#pub').checked=p.published}pics()}
+async function load(){const d=await api('admin');show(true);$('#phone').value=d.phone;
+  $('#list').replaceChildren(...d.products.map(p=>el('div',{className:'box'},el('h3',{textContent:p.name}),el('p',{textContent:p.price.toLocaleString('ru-RU')+' so‘m, '+(p.published?'saytda ko‘rinadi':'yashirilgan')}),
+    el('div',{className:'row'},btn('Tahrirlash',()=>{fill(p);$('#form').scrollIntoView()}),btn(p.published?'Yashirish':'E’lon qilish',()=>run(async()=>{await api('products/'+p.id,'PUT',{...p,published:!p.published});await load()})),
+    btn('O‘chirish',()=>confirm(p.name+' o‘chirilsinmi?')&&run(async()=>{await api('products/'+p.id,'DELETE');if(editing===p.id)fill();await load()},'O‘chirildi'))))))}
+async function shrink(file){const b=await createImageBitmap(file),k=Math.min(1,1600/Math.max(b.width,b.height)),c=el('canvas',{width:b.width*k,height:b.height*k}),x=c.getContext('2d');
+  x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(b,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.82)}
+$('#files').onchange=e=>run(async()=>{$('#ok').disabled=true;try{for(const f of [...e.target.files]){if(photos.length>=20)throw Error('Ko‘pi bilan 20 ta rasm');photos.push(await shrink(f));pics()}}finally{$('#ok').disabled=false;e.target.value=''}});
+$('#form').onsubmit=e=>{e.preventDefault();run(async()=>{$('#ok').disabled=true;try{await api('products'+(editing?'/'+editing:''),editing?'PUT':'POST',{name:$('#name').value,price:+$('#price').value,specs:$('#specs').value,published:$('#pub').checked,photos});fill();await load()}finally{$('#ok').disabled=false}},'Saqlandi')};
+$('#cancel').onclick=()=>fill();
+$('#tel').onsubmit=e=>{e.preventDefault();run(()=>api('phone','PUT',{phone:$('#phone').value}),'Raqam saqlandi')};
+$('#login').onsubmit=e=>{e.preventDefault();run(async()=>{await api('login','POST',{login:$('#lg').value,password:$('#pw').value});$('#pw').value='';await load()})};
+$('#out').onclick=()=>run(async()=>{await api('logout','POST');show(false)});
+load().catch(()=>show(false));
+</script></html>

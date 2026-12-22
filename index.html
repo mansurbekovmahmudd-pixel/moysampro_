@@ -1,0 +1,25 @@
+<!doctype html><html lang="uz"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MOYSAMPRO_ | Moyka apparatlari</title><link rel="stylesheet" href="/style.css">
+<header><a class="logo" href="#">MOYSAMPRO_</a><a class="btn ghost" href="#aloqa">Bog‘lanish</a></header>
+<div class="hero"><div><h1>Moyka apparatlari professionallar uchun</h1><p>Avtomoykangizga mos apparatni tanlang: rasmlari, narxi va to‘liq texnik xususiyatlari bilan.</p><a class="btn" href="#katalog">Apparatlarni ko‘rish</a></div><div class="stage" id="stage"><span class="logo">SAM MOYKA</span></div></div>
+<section id="katalog"><h2>Apparatlar</h2><div class="grid" id="grid">Yuklanmoqda…</div></section>
+<footer id="aloqa"><h2>SAM MOYKA</h2><p>Telefon orqali bog‘lanish</p><a class="btn" id="call"></a><a class="adm" href="/admin">Admin paneli</a></footer>
+<dialog id="dlg"></dialog>
+<script>
+const $=s=>document.querySelector(s),el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
+const sum=n=>n.toLocaleString('ru-RU')+' so‘m',pic=(f,a)=>el('img',{src:'/uploads/'+f,alt:a,loading:'lazy'});
+function open_(p){
+  const s=el('div',{className:'slides'},...p.photos.map(f=>pic(f,p.name))),d=$('#dlg');
+  const go=n=>s.scrollBy({left:n*s.clientWidth,behavior:'smooth'});
+  const t=el('div',{className:'thumbs'},...p.photos.map((f,i)=>{const m=pic(f,i+1+'-rasm');m.onclick=()=>s.scrollTo({left:i*s.clientWidth,behavior:'smooth'});return m}));
+  const nav=el('div',{className:'row'},el('button',{className:'btn ghost',textContent:'‹',ariaLabel:'Oldingi',onclick:()=>go(-1)}),el('button',{className:'btn ghost',textContent:'›',ariaLabel:'Keyingi',onclick:()=>go(1)}),el('button',{className:'btn',textContent:'Yopish',onclick:()=>d.close()}));
+  d.replaceChildren(nav,...(p.photos.length?[s,t]:[]),el('h2',{textContent:p.name}),el('p',{className:'price',textContent:sum(p.price)}),el('p',{className:'specs',textContent:p.specs}));
+  d.showModal();
+}
+fetch('/api/public').then(r=>r.json()).then(({phone,products})=>{
+  const c=$('#call');c.textContent=phone;c.href='tel:'+phone.replace(/[^\d+]/g,'');
+  const h=products.find(p=>p.photos.length);if(h)$('#stage').replaceChildren(pic(h.photos[0],h.name));
+  $('#grid').replaceChildren(...products.map(p=>el('article',{className:'card'},p.photos[0]?pic(p.photos[0],p.name):el('div',{className:'ph'}),el('h3',{textContent:p.name}),el('p',{className:'price',textContent:sum(p.price)}),el('p',{className:'specs',textContent:p.specs}),el('button',{className:'btn',textContent:'Batafsil ma’lumot',onclick:()=>open_(p)}))));
+  if(!products.length)$('#grid').textContent='Hozircha apparatlar qo‘shilmagan. Telefon orqali so‘rang.';
+}).catch(()=>$('#grid').textContent='Yuklab bo‘lmadi. Sahifani yangilang.');
+</script></html>
